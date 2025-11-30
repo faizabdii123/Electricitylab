@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Class 10 Electricity Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --wire-off: #555;
+            --wire-on: #facc15; /* Yellow-400 */
+            --electron-speed: 2s;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f3f4f6;
+            touch-action: manipulation; /* Improves touch on mobile */
+        }
+
+        /* SVG Styles */
+        .wire {
+            fill: none;
+            stroke: var(--wire-off);
+            stroke-width: 6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            transition: stroke 0.3s ease;
+        }
+
+        .wire.active {
+            stroke: var(--wire-on);
+            filter: drop-shadow(0 0 4px rgba(250, 204, 21, 0.6));
+        }
+
+        .flow-path {
+            fill: none;
+            stroke: #fff;
+            stroke-width: 4;
+            stroke-dasharray: 10 20;
+            stroke-dashoffset: 0;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .flow-path.flowing {
+            opacity: 0.8;
+            animation: dash var(--electron-speed) linear infinite;
+        }
+
+        @keyframes dash {
+            to { stroke-dashoffset: -30; }
+        }
+
+        /* Bulb Styles */
+        .bulb-glass {
+            fill: #e5e7eb;
+            stroke: #9ca3af;
+            stroke-width: 2;
+            transition: all 0.3s;
+        }
+        .bulb-filament {
+            fill: none;
+            stroke: #4b5563;
+            stroke-width: 2;
+        }
+        .bulb.on .bulb-glass {
+            fill: #fef08a; /* Yellow-200 */
+            stroke: #eab308;
+            filter: drop-shadow(0 0 15px #facc15);
+        }
+        .bulb.broken .bulb-filament {
+            stroke: transparent; /* Hide filament */
+        }
+        .bulb.broken .bulb-glass {
+            fill: #ef4444; /* Red tint for broken */
+            opacity: 0.5;
+        }
+
+        /* Switch Styles */
+        .switch-lever {
+            transform-origin: 20px 50%;
+            transition: transform 0.3s cubic-bezier(0.4, 2, 0.5, 1);
+        }
+        .switch-open { transform: rotate(-35deg); }
+        .switch-closed { transform: rotate(0deg); }
+
+        /* Tab Navigation */
+        .nav-btn.active {
+            background-color: #2563eb;
+            color: white;
+            border-bottom: 3px solid #1e3a8a;
+        }
+
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-blue-800 text-white p-4 shadow-lg flex-shrink-0 z-10">
+        <h1 class="text-xl md:text-2xl font-bold text-center">⚡ Electricity Lab</h1>
+        <p class="text-xs md:text-sm text-center text-blue-200">Select a simulation below to start experimenting</p>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex overflow-x-auto bg-white shadow-sm flex-shrink-0">
+        <button onclick="switchTab('basic')" class="nav-btn active flex-1 py-3 px-4 text-sm font-semibold text-gray-600 hover:bg-blue-50 whitespace-nowrap" id="tab-basic">1. Basic Switch</button>
+        <button onclick="switchTab('voltage')" class="nav-btn flex-1 py-3 px-4 text-sm font-semibold text-gray-600 hover:bg-blue-50 whitespace-nowrap" id="tab-voltage">2. Cell vs Battery</button>
+        <button onclick="switchTab('circuits')" class="nav-btn flex-1 py-3 px-4 text-sm font-semibold text-gray-600 hover:bg-blue-50 whitespace-nowrap" id="tab-circuits">3. Series/Parallel</button>
+        <button onclick="switchTab('conductors')" class="nav-btn flex-1 py-3 px-4 text-sm font-semibold text-gray-600 hover:bg-blue-50 whitespace-nowrap" id="tab-conductors">4. Conductors</button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow relative bg-gray-100 overflow-y-auto p-4">
+
+        <!-- SIMULATION 1: BASIC SWITCH -->
+        <div id="sim-basic" class="sim-view max-w-2xl mx-auto bg-white rounded-xl shadow-md p-4 h-full flex flex-col">
+            <div class="mb-4">
+                <h2 class="text-lg font-bold text-blue-800">The Electric Circuit</h2>
+                <p class="text-gray-600 text-sm">A <strong>Switch</strong> makes or breaks the path. <strong>Current</strong> only flows in a closed loop.</p>
+            </div>
+            
+            <div class="flex-grow relative border-2 border-gray-200 rounded-lg bg-gray-50 flex items-center justify-center">
+                <svg viewBox="0 0 400 300" class="w-full h-full max-h-[400px]">
+                    <!-- Circuit Wires -->
+                    <path d="M 50 150 L 50 50 L 350 50 L 350 150" class="wire basic-wire" />
+                    <path d="M 50 150 L 50 250 L 150 250" class="wire basic-wire" />
+                    <path d="M 250 250 L 350 250 L 350 150" class="wire basic-wire" />
+                    
+                    <!-- Flow Animation Path -->
+                    <path d="M 50 150 L 50 50 L 350 50 L 350 150 M 350 150 L 350 250 L 250 250 M 150 250 L 50 250 L 50 150" class="flow-path basic-flow" />
+
+                    <!-- Battery -->
+                    <g transform="translate(30, 110)">
+                        <rect x="0" y="0" width="40" height="80" rx="4" fill="#333" />
+                        <rect x="10" y="-6" width="20" height="6" fill="#999" />
+                        <text x="-15" y="45" class="text-xl font-bold fill-gray-600">Cell</text>
+                    </g>
+
+                    <!-- Bulb -->
+                    <g transform="translate(325, 125)" class="bulb" id="basic-bulb">
+                        <circle cx="25" cy="25" r="25" class="bulb-glass" />
+                        <path d="M 15 45 L 20 25 L 30 25 L 35 45" class="bulb-filament" />
+                        <rect x="15" y="48" width="20" height="15" fill="#666" rx="2" />
+                    </g>
+
+                    <!-- Switch -->
+                    <g transform="translate(150, 230)" class="cursor-pointer" onclick="toggleBasicSwitch()">
+                        <rect x="0" y="15" width="100" height="10" fill="#4b5563" rx="2" />
+                        <circle cx="10" cy="20" r="6" fill="#9ca3af" />
+                        <circle cx="90" cy="20" r="6" fill="#9ca3af" />
+                        <rect id="basic-lever" class="switch-lever switch-open" x="10" y="16" width="85" height="6" fill="#ef4444" rx="3" />
+                        <text x="25" y="50" class="text-sm font-bold fill-gray-500 select-none">Tap to Toggle</text>
+                    </g>
+                </svg>
+            </div>
+            
+            <div class="mt-4 p-3 bg-blue-50 rounded text-sm text-blue-800" id="basic-status">
+                Status: <strong>Open Circuit</strong>. No current is flowing.
+            </div>
+        </div>
+
+        <!-- SIMULATION 2: CELL VS BATTERY -->
+        <div id="sim-voltage" class="sim-view hidden max-w-2xl mx-auto bg-white rounded-xl shadow-md p-4 h-full flex flex-col">
+            <div class="mb-4">
+                <h2 class="text-lg font-bold text-blue-800">Cells vs Battery</h2>
+                <p class="text-gray-600 text-sm">A <strong>Cell</strong> is a single unit. A <strong>Battery</strong> is multiple cells combined (More Power!).</p>
+            </div>
+
+            <div class="flex justify-center gap-4 mb-4">
+                <button onclick="setVoltage(1)" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold text-sm" id="btn-1cell">1 Cell (1.5V)</button>
+                <button onclick="setVoltage(3)" class="px-4 py-2 bg-gray-200 rounded hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold text-sm" id="btn-3cell">Battery (4.5V)</button>
+            </div>
+
+            <div class="flex-grow relative border-2 border-gray-200 rounded-lg bg-gray-50 flex items-center justify-center">
+                <svg viewBox="0 0 400 300" class="w-full h-full max-h-[400px]">
+                    <!-- Wires -->
+                    <path d="M 100 150 L 100 50 L 300 50 L 300 150 L 300 250 L 100 250 L 100 230" class="wire active" style="stroke: #facc15;" />
+                    
+                    <!-- Moving Electrons -->
+                    <path d="M 100 150 L 100 50 L 300 50 L 300 150 L 300 250 L 100 250 L 100 230" class="flow-path flowing" id="voltage-flow" />
+
+                    <!-- Battery Area -->
+                    <g transform="translate(80, 150)">
+                        <!-- 1 Cell Graphic -->
+                        <g id="gfx-1cell">
+                            <rect x="0" y="0" width="40" height="80" rx="4" fill="#333" />
+                            <rect x="10" y="-6" width="20" height="6" fill="#999" />
+                            <text x="-50" y="45" class="text-sm font-bold fill-gray-500">1 Cell</text>
+                        </g>
+                        <!-- 3 Cells Graphic (Hidden by default) -->
+                        <g id="gfx-3cell" class="hidden">
+                            <rect x="0" y="0" width="40" height="80" rx="4" fill="#333" />
+                            <rect x="10" y="-6" width="20" height="6" fill="#999" />
+                            <rect x="0" y="85" width="40" height="80" rx="4" fill="#333" /> <!-- Stacked -->
+                            <rect x="10" y="79" width="20" height="6" fill="#999" />
+                            <text x="-60" y="80" class="text-sm font-bold fill-gray-500">Battery</text>
+                        </g>
+                    </g>
+
+                    <!-- Bulb -->
+                    <g transform="translate(275, 125)" class="bulb on" id="voltage-bulb">
+                        <circle cx="25" cy="25" r="25" class="bulb-glass" />
+                        <path d="M 15 45 L 20 25 L 30 25 L 35 45" class="bulb-filament" />
+                        <rect x="15" y="48" width="20" height="15" fill="#666" rx="2" />
+                    </g>
+                </svg>
+            </div>
+             <div class="mt-4 p-3 bg-yellow-50 rounded text-sm text-yellow-800" id="voltage-status">
+                Current is low. Bulb is dim.
+            </div>
+        </div>
+
+        <!-- SIMULATION 3: SERIES VS PARALLEL -->
+        <div id="sim-circuits" class="sim-view hidden max-w-2xl mx-auto bg-white rounded-xl shadow-md p-4 h-full flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-lg font-bold text-blue-800">Circuits</h2>
+                <div class="flex bg-gray-200 rounded p-1">
+                    <button onclick="setCircuitType('series')" id="btn-series" class="px-3 py-1 rounded bg-white shadow text-sm font-bold">Series</button>
+                    <button onclick="setCircuitType('parallel')" id="btn-parallel" class="px-3 py-1 rounded text-gray-600 text-sm font-bold">Parallel</button>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 mb-2">💡 Click a bulb to unscrew (break) it!</p>
+
+            <div class="flex-grow relative border-2 border-gray-200 rounded-lg bg-gray-50 flex items-center justify-center">
+                <svg viewBox="0 0 400 300" class="w-full h-full max-h-[400px]">
+                    <!-- Battery Common -->
+                    <g transform="translate(30, 110)">
+                        <rect x="0" y="0" width="40" height="80" rx="4" fill="#333" />
+                        <rect x="10" y="-6" width="20" height="6" fill="#999" />
+                    </g>
+
+                    <!-- SERIES WIRING -->
+                    <g id="group-series">
+                        <path d="M 50 110 L 50 50 L 150 50" class="wire series-wire" />
+                        <path d="M 200 50 L 250 50" class="wire series-wire" /> <!-- Between bulbs -->
+                        <path d="M 300 50 L 350 50 L 350 250 L 50 250 L 50 190" class="wire series-wire" />
+                        
+                        <!-- Bulb 1 Series -->
+                        <g transform="translate(150, 25)" class="bulb on cursor-pointer" onclick="toggleBulbBreak(this, 'series')">
+                            <title>Click to break</title>
+                            <circle cx="25" cy="25" r="25" class="bulb-glass" />
+                            <path d="M 15 45 L 20 25 L 30 25 L 35 45" class="bulb-filament" />
+                            <rect x="15" y="48" width="20" height="15" fill="#666" rx="2" />
+                            <text x="0" y="-10" class="text-xs fill-gray-500">Bulb 1</text>
+                        </g>
+
+                        <!-- Bulb 2 Series -->
+                        <g transform="translate(250, 25)" class="bulb on cursor-pointer" onclick="toggleBulbBreak(this, 'series')">
+                            <title>Click to break</title>
+                            <circle cx="25" cy="25" r="25" class="bulb-glass" />
+                            <path d="M 15 45 L 20 25 L 30 25 L 35 45" class="bulb-filament" />
+                            <rect x="15" y="48" width="20" height="15" fill="#666" rx="2" />
+                            <text x="0" y="-10" class="text-xs fill-gray-500">Bulb 2</text>
+                        </g>
+                    </g>
+
+                    <!-- PARALLEL WIRING (Hidden default) -->
+                    <g id="group-parallel" class="hidden">
+                        <!-- Main Loop -->
+                        <path d="M 50 110 L 50 50 L 150 50" class="wire parallel-wire" /> <!-- Top left -->
+                        <path d="M 150 50 L 300 50" class="wire parallel-wire" /> <!-- Top straight -->
+                        <path d="M 300 50 L 300 250 L 50 250 L 50 190" class="wire parallel-wire" /> <!-- Bottom loop -->
+                        
+                        <!-- Branch 1 -->
+                        <path d="M 150 50 L 150 100" class="wire parallel-wire-b1" /> 
+                        <path d="M 150 150 L 150 250" class="wire parallel-wire-b1" />
+
+                        <!-- Branch 2 -->
+                        <path d="M 250 50 L 250 100" class="wire parallel-wire-b2" />
+                        <path d="M 250 150 L 250 250" class="wire parallel-wire-b2" />
+
+                        <!-- Bulb 1 Parallel -->
+                        <g transform="translate(125, 100)" class="bulb on cursor-pointer" onclick="toggleBulbBreak(this, 'parallel')">
+                            <circle cx="25" cy="25" r="25" class="bulb-glass" />
+                            <path d="M 15 45 L 20 25 L 30 25 L 35 45" class="bulb-filament" />
+                            <rect x="15" y="48" width="20" height="15" fill="#666" rx="2" />
+                        </g>
+
+                        <!-- Bulb 2 Parallel -->
+                        <g transform="translate(225, 100)" class="bulb on cursor-pointer" onclick="toggleBulbBreak(this, 'parallel')">
+                            <circle cx="25" cy="25" r="25" class="bulb-glass" />
+                            <path d="M 15 45 L 20 25 L 30 25 L 35 45" class="bulb-filament" />
+                            <rect x="15" y="48" width="20" height="15" fill="#666" rx="2" />
+                        </g>
+                    </g>
+                </svg>
+            </div>
+            <div class="mt-4 p-3 bg-indigo-50 rounded text-sm text-indigo-800" id="circuit-status">
+                <strong>Series:</strong> Current has only one path. If one bulb breaks, all go out.
+            </div>
+        </div>
+
+        <!-- SIMULATION 4: CONDUCTORS -->
+        <div id="sim-conductors" class="sim-view hidden max-w-2xl mx-auto bg-white rounded-xl shadow-md p-4 h-full flex flex-col">
+            <div class="mb-4">
+                <h2 class="text-lg font-bold text-blue-800">Conductors & Insulators</h2>
+                <p class="text-gray-600 text-sm">Select a material to place in the gap. <strong>Conductors</strong> allow flow, <strong>Insulators</strong> stop it.</p>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 mb-4">
+                <button onclick="setMaterial('copper')" class="mat-btn bg-yellow-100 hover:bg-yellow-200 border border-yellow-400 rounded p-2 text-xs font-bold active-mat">Copper Wire</button>
+                <button onclick="setMaterial('wood')" class="mat-btn bg-amber-100 hover:bg-amber-200 border border-amber-600 rounded p-2 text-xs font-bold">Wood Stick</button>
+                <button onclick="setMaterial('plastic')" class="mat-btn bg-blue-100 hover:bg-blue-200 border border-blue-400 rounded p-2 text-xs font-bold">Plastic Ruler</button>
+                <button onclick="setMaterial('iron')" class="mat-btn bg-gray-200 hover:bg-gray-300 border border-gray-500 rounded p-2 text-xs font-bold">Iron Nail</button>
+            </div>
+
+            <div class="flex-grow relative border-2 border-gray-200 rounded-lg bg-gray-50 flex items-center justify-center">
+                <svg viewBox="0 0 400 300" class="w-full h-full max-h-[400px]">
+                    <!-- Circuit -->
+                    <path d="M 100 150 L 100 50 L 300 50 L 300 150" class="wire conductor-wire active" />
+                    <path d="M 300 200 L 300 250 L 100 250 L 100 200" class="wire conductor-wire active" />
+                    
+                    <!-- Battery -->
+                    <g transform="translate(80, 150)">
+                        <rect x="0" y="0" width="40" height="50" rx="4" fill="#333" />
+                        <rect x="10" y="-6" width="20" height="6" fill="#999" />
+                    </g>
+                    
+                    <!-- Bulb -->
+                    <g transform="translate(275, 150)" class="bulb on" id="conductor-bulb">
+                        <circle cx="25" cy="25" r="25" class="bulb-glass" />
+                        <path d="M 15 45 L 20 25 L 30 25 L 35 45" class="bulb-filament" />
+                        <rect x="15" y="48" width="20" height="15" fill="#666" rx="2" />
+                    </g>
+
+                    <!-- The GAP -->
+                    <g transform="translate(200, 250)">
+                         <!-- Gap Labels -->
+                         <text x="-40" y="-15" class="text-xs fill-gray-400">Testing Gap</text>
+                         <circle cx="-100" cy="0" r="5" fill="#333" />
+                         <circle cx="100" cy="0" r="5" fill="#333" />
+                         
+                         <!-- Material Graphic (Dynamic) -->
+                         <rect id="mat-graphic" x="-95" y="-5" width="190" height="10" fill="#d97706" /> 
+                    </g>
+                </svg>
+            </div>
+            <div class="mt-4 p-3 bg-green-50 rounded text-sm text-green-800" id="conductor-status">
+                <strong>Copper</strong> is a metal. Metals are good conductors. The bulb glows!
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- NAVIGATION LOGIC ---
+        function switchTab(tabId) {
+            // Hide all views
+            document.querySelectorAll('.sim-view').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active', 'bg-blue-50'));
+            
+            // Show selected
+            document.getElementById('sim-' + tabId).classList.remove('hidden');
+            document.getElementById('tab-' + tabId).classList.add('active');
+        }
+
+        // --- SIM 1: BASIC SWITCH ---
+        let basicSwitchOpen = true;
+        function toggleBasicSwitch() {
+            basicSwitchOpen = !basicSwitchOpen;
+            const lever = document.getElementById('basic-lever');
+            const bulb = document.getElementById('basic-bulb');
+            const wires = document.querySelectorAll('.basic-wire');
+            const flow = document.querySelector('.basic-flow');
+            const status = document.getElementById('basic-status');
+
+            if(basicSwitchOpen) {
+                lever.classList.remove('switch-closed');
+                lever.classList.add('switch-open');
+                bulb.classList.remove('on');
+                wires.forEach(w => w.classList.remove('active'));
+                flow.classList.remove('flowing');
+                status.innerHTML = "Status: <strong>Open Circuit</strong>. No current is flowing.";
+                status.className = "mt-4 p-3 bg-red-50 rounded text-sm text-red-800";
+            } else {
+                lever.classList.remove('switch-open');
+                lever.classList.add('switch-closed');
+                bulb.classList.add('on');
+                wires.forEach(w => w.classList.add('active'));
+                flow.classList.add('flowing');
+                status.innerHTML = "Status: <strong>Closed Circuit</strong>. Current is flowing!";
+                status.className = "mt-4 p-3 bg-green-50 rounded text-sm text-green-800";
+            }
+        }
+
+        // --- SIM 2: CELL VS BATTERY ---
+        function setVoltage(cells) {
+            const btn1 = document.getElementById('btn-1cell');
+            const btn3 = document.getElementById('btn-3cell');
+            const gfx1 = document.getElementById('gfx-1cell');
+            const gfx3 = document.getElementById('gfx-3cell');
+            const bulb = document.getElementById('voltage-bulb');
+            const status = document.getElementById('voltage-status');
+            const root = document.documentElement;
+
+            // Reset styles
+            btn1.className = "px-4 py-2 bg-gray-200 rounded text-sm font-bold";
+            btn3.className = "px-4 py-2 bg-gray-200 rounded text-sm font-bold";
+
+            if (cells === 1) {
+                btn1.classList.add('bg-blue-300');
+                gfx1.classList.remove('hidden');
+                gfx3.classList.add('hidden');
+                bulb.style.filter = "drop-shadow(0 0 5px #facc15)"; // Low glow
+                root.style.setProperty('--electron-speed', '2s'); // Slow flow
+                status.innerText = "1 Cell (1.5V): Low energy push. Dim light.";
+            } else {
+                btn3.classList.add('bg-blue-300');
+                gfx1.classList.add('hidden');
+                gfx3.classList.remove('hidden');
+                bulb.style.filter = "drop-shadow(0 0 25px #facc15)"; // Bright glow
+                root.style.setProperty('--electron-speed', '0.5s'); // Fast flow
+                status.innerText = "Battery (4.5V): High energy push! Bright light.";
+            }
+        }
+        // Init Sim 2
+        setVoltage(1);
+
+
+        // --- SIM 3: SERIES VS PARALLEL ---
+        let currentCircuit = 'series';
+        function setCircuitType(type) {
+            currentCircuit = type;
+            const btnS = document.getElementById('btn-series');
+            const btnP = document.getElementById('btn-parallel');
+            const groupS = document.getElementById('group-series');
+            const groupP = document.getElementById('group-parallel');
+            const status = document.getElementById('circuit-status');
+
+            // Toggle UI
+            if(type === 'series') {
+                btnS.classList.add('bg-white', 'shadow'); btnS.classList.remove('text-gray-600');
+                btnP.classList.remove('bg-white', 'shadow'); btnP.classList.add('text-gray-600');
+                groupS.classList.remove('hidden');
+                groupP.classList.add('hidden');
+                status.innerHTML = "<strong>Series:</strong> Current has only one path. If 1 bulb breaks, the path is broken.";
+            } else {
+                btnP.classList.add('bg-white', 'shadow'); btnP.classList.remove('text-gray-600');
+                btnS.classList.remove('bg-white', 'shadow'); btnS.classList.add('text-gray-600');
+                groupP.classList.remove('hidden');
+                groupS.classList.add('hidden');
+                status.innerHTML = "<strong>Parallel:</strong> Current splits into branches. If 1 bulb breaks, the other still gets current!";
+            }
+            
+            // Reset bulbs
+            document.querySelectorAll('.bulb').forEach(b => {
+                b.classList.remove('broken');
+                b.classList.add('on');
+            });
+            updateCircuitLogic();
+        }
+
+        function toggleBulbBreak(bulbEl, type) {
+            // Toggle broken state
+            if(bulbEl.classList.contains('broken')) {
+                bulbEl.classList.remove('broken');
+                // bulbEl.classList.add('on'); // Logic will handle this
+            } else {
+                bulbEl.classList.add('broken');
+                bulbEl.classList.remove('on');
+            }
+            updateCircuitLogic();
+        }
+
+        function updateCircuitLogic() {
+            if(currentCircuit === 'series') {
+                const bulbs = document.querySelectorAll('#group-series .bulb');
+                const wires = document.querySelectorAll('.series-wire');
+                // Check if ANY are broken
+                const isAnyBroken = Array.from(bulbs).some(b => b.classList.contains('broken'));
+                
+                if(isAnyBroken) {
+                    // Turn everything OFF
+                    bulbs.forEach(b => { if(!b.classList.contains('broken')) b.classList.remove('on'); });
+                    wires.forEach(w => w.classList.remove('active'));
+                } else {
+                    // Turn everything ON
+                    bulbs.forEach(b => b.classList.add('on'));
+                    wires.forEach(w => w.classList.add('active'));
+                }
+            } 
+            else if(currentCircuit === 'parallel') {
+                const bulbs = document.querySelectorAll('#group-parallel .bulb');
+                const mainWires = document.querySelectorAll('.parallel-wire');
+                const b1Wires = document.querySelectorAll('.parallel-wire-b1');
+                const b2Wires = document.querySelectorAll('.parallel-wire-b2');
+
+                const b1Broken = bulbs[0].classList.contains('broken');
+                const b2Broken = bulbs[1].classList.contains('broken');
+
+                // Logic: 
+                // Bulb 1 is ON if not broken.
+                if(!b1Broken) { bulbs[0].classList.add('on'); b1Wires.forEach(w => w.classList.add('active')); }
+                else { b1Wires.forEach(w => w.classList.remove('active')); }
+
+                // Bulb 2 is ON if not broken.
+                if(!b2Broken) { bulbs[1].classList.add('on'); b2Wires.forEach(w => w.classList.add('active')); }
+                else { b2Wires.forEach(w => w.classList.remove('active')); }
+
+                // Main wire is ON if EITHER is ON
+                if(!b1Broken || !b2Broken) { mainWires.forEach(w => w.classList.add('active')); }
+                else { mainWires.forEach(w => w.classList.remove('active')); }
+            }
+        }
+
+
+        // --- SIM 4: CONDUCTORS ---
+        function setMaterial(mat) {
+            const bulb = document.getElementById('conductor-bulb');
+            const wires = document.querySelectorAll('.conductor-wire');
+            const rect = document.getElementById('mat-graphic');
+            const status = document.getElementById('conductor-status');
+            
+            // Visual feedback on buttons
+            document.querySelectorAll('.mat-btn').forEach(b => b.classList.remove('ring-2', 'ring-offset-1', 'ring-blue-500'));
+            event.target.classList.add('ring-2', 'ring-offset-1', 'ring-blue-500');
+
+            // Set Material Color
+            let color = '#ccc';
+            let isConductor = false;
+            let text = "";
+
+            switch(mat) {
+                case 'copper': 
+                    color = '#d97706'; isConductor = true; 
+                    text = "<strong>Copper</strong> is a metal. Metals are good conductors. The bulb glows!";
+                    break;
+                case 'wood': 
+                    color = '#92400e'; isConductor = false; 
+                    text = "<strong>Wood</strong> is an insulator. Current cannot pass. The bulb is OFF.";
+                    break;
+                case 'plastic': 
+                    color = '#3b82f6'; isConductor = false; 
+                    text = "<strong>Plastic</strong> is an insulator. It blocks electricity. The bulb is OFF.";
+                    break;
+                case 'iron': 
+                    color = '#6b7280'; isConductor = true; 
+                    text = "<strong>Iron</strong> is a metal. It conducts electricity well. The bulb glows!";
+                    break;
+            }
+
+            rect.setAttribute('fill', color);
+            status.innerHTML = text;
+            status.className = isConductor ? "mt-4 p-3 bg-green-50 rounded text-sm text-green-800" : "mt-4 p-3 bg-red-50 rounded text-sm text-red-800";
+
+            if(isConductor) {
+                bulb.classList.add('on');
+                wires.forEach(w => w.classList.add('active'));
+            } else {
+                bulb.classList.remove('on');
+                wires.forEach(w => w.classList.remove('active'));
+            }
+        }
+
+        // Initialize Material
+        // (No direct call needed as HTML default is visually setup, but let's ensure state)
+        // setMaterial('copper'); // This would error on load because event is undefined. Handled by HTML classes.
+
+    </script>
+</body>
+</html>
+
